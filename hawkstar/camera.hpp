@@ -1,7 +1,7 @@
 #ifndef HAWKSTAR_CAMERA_HPP_
 #define HAWKSTAR_CAMERA_HPP_
 
-#include "point.hpp"
+#include <hawkstar/point.hpp>
 
 namespace hawkstar
 {

@@ -8,10 +8,11 @@ set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED TRUE)
+set(CMAKE_BUILD_TYPE "Debug")
 
 project(hawkstar VERSION 0.1.0)
 
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/subprojects)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/tools)
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/src)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/hawkstar)
 

@@ -3,6 +3,7 @@
 
 #include "types.hpp"
 
+#if 0
 /**
  * processing player movement
  *     - what happens if the user presses left and right at the same time?
@@ -86,5 +87,12 @@ namespace hawkstar
         enum PlayerState state_;
     };
 }
+#else
+
+namespace hawkstar
+{
+
+}
+#endif
 
 #endif

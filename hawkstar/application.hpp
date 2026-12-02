@@ -3,10 +3,11 @@
 
 #include <blessed/span.hpp>
 
-#include "types.hpp"
-#include "camera.hpp"
-#include "stage_map.hpp"
-#include "entity.hpp"
+#include <ecs/engine.hpp>
+
+#include <hawkstar/types.hpp>
+#include <hawkstar/camera.hpp>
+#include <hawkstar/stage_map.hpp>
 
 #include "sdl.hpp"
 
@@ -60,11 +61,12 @@ namespace hawkstar
         sdl::unique_window window_;
         sdl::unique_renderer renderer_;
 
+        ecs::Engine engine_;
+
         blessed::span<bool const> keyState_;
 
         StageMap map_;
         Camera camera_;
-        Entity player_;
     };
 }
 

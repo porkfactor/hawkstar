@@ -1,6 +1,9 @@
 #include <SDL3/SDL.h>
 #include "entity.hpp"
+
+#if 0
 #include "stage_map.hpp"
+
 
 namespace hawkstar
 {
@@ -156,7 +159,7 @@ namespace hawkstar
             case PLAYER_ACTION_DOWN:
                 break;
             case PLAYER_ACTION_UP:
-                velocity_ = world_vector{0.0, max_velocity_};
+                velocity_ = world_vector{0.0, max_velocity_ * 2.0};
                 enterState(PLAYER_STATE_JUMPING);
                 break;
             }
@@ -174,7 +177,7 @@ namespace hawkstar
             case PLAYER_ACTION_DOWN:
                 break;
             case PLAYER_ACTION_UP:
-                velocity_ = world_vector{velocity_.x(), max_velocity_};
+                velocity_ = world_vector{velocity_.x(), max_velocity_ * 2.0};
                 enterState(PLAYER_STATE_JUMPING);
                 break;
             }
@@ -311,9 +314,9 @@ namespace hawkstar
             break;
         case PLAYER_STATE_JUMPING:
             {
-                if (gravity.magnitude() >= velocity_.magnitude())
+                if (gravity.y() >= velocity_.y())
                 {
-                    velocity_.zero();
+                    velocity_ = world_vector{velocity_.x(), 0.0};
                     enterState(PLAYER_STATE_FREEFALL);
                 }
                 else
@@ -422,3 +425,8 @@ namespace hawkstar
         bounds_.move(pos);
     }
 }
+
+#else
+
+
+#endif

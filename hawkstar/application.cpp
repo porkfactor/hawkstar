@@ -2,19 +2,37 @@
 
 #include <SDL3/SDL.h>
 
+#include <hawkstar/components/rigid_body.hpp>
+#include <hawkstar/components/player.hpp>
+#include <hawkstar/components/sprite.hpp>
+#include <hawkstar/application.hpp>
+
 #include "application.hpp"
 
 namespace hawkstar
 {
     Application::Application(SDL_Window *w, SDL_Renderer *r) :
         window_(w),
-        renderer_(r),
-        player_(this)
+        renderer_(r)
     {
         int keyCount{};
         bool const *keyState = SDL_GetKeyboardState(&keyCount);
 
         keyState_ = blessed::span<bool const>(keyState, static_cast<std::size_t>(keyCount));
+
+        engine_.registerComponent<hawkstar::components::Player>();
+        engine_.registerComponent<hawkstar::components::RigidBody>();
+        engine_.registerComponent<hawkstar::components::Sprite>();
+
+        engine_.registerArchetype<hawkstar::components::Player, hawkstar::components::Sprite>();
+        engine_.registerArchetype<hawkstar::components::Player, hawkstar::components::RigidBody, hawkstar::components::Sprite>();
+
+        ecs::Entity e1;
+        ecs::Entity e2;
+        engine_.addComponent<hawkstar::components::RigidBody>(e1);
+        engine_.addComponent<hawkstar::components::Sprite>(e1);
+
+        return;
     }
 
     /**
@@ -74,8 +92,8 @@ namespace hawkstar
             dh
         );
     }
-
-    static SDL_FRect translateRenderRect(rectangle<double> const &world, rectangle<double> const &render)
+    static SDL_FRect translateRenderRect(rectangle<double> const &world, rectangle<double> const &render) SDL_UNUSED;
+    static SDL_FRect translateRenderRect(rectangle<double> const &world, rectangle<double> const &render) 
     {
         return SDL_FRect{
             static_cast<float>(world.x() - render.x()),
@@ -87,11 +105,7 @@ namespace hawkstar
 
     void Application::periodic(std::chrono::milliseconds deltat SDL_UNUSED)
     {
-        double seconds = static_cast<double>(deltat.count()) / 1000.0;
-
-        player_.periodic(map_, seconds);
-
-        camera_.move(player_.centre());
+        double seconds SDL_UNUSED = static_cast<double>(deltat.count()) / 1000.0;
     }
 
     /**
@@ -135,108 +149,15 @@ namespace hawkstar
         SDL_RenderClear(renderer());
         SDL_SetRenderScale(renderer(), 1.0f, 1.0f);
 
-        rectangle<double> screen = getRenderBounds();
-
-        /**
-         * NOTE: we're repeating work here by determining what the player is standing on.
-         * 
-         * we've already figured this out in entity::periodic. the question is whether we
-         * store this state somewhere, or just leave it as calculated (it's not exactly
-         * expensive at the moment).
-         */
-
-        {
-            tile_rectangle tr{map_.getTileRegion(world_rectangle{screen})};
-            // world_vector delta = screen.origin() - point<double>(tr.origin());
-
-            {
-                auto wr = map_.getWorldRegion(tr);
-                assert((wr.width() >= screen.width()) && (wr.height() >= screen.height()));
-            }
-
-            SDL_SetRenderDrawColor(renderer(), 255, 0, 0, 255);
-            for (tile_integral_t x = 0; x < tr.width(); ++x)
-            {
-                for (tile_integral_t y = 0; y < tr.height(); ++y)
-                {
-                    auto id = map_.getId(x, y);
-
-                    if (id != 0)
-                    {
-                        /**
-                         * need to translate the pixel position to a world
-                         * position. 
-                         */
-                        auto tm = rectangle<double>(map_.getWorldRegion(x ,y));
-
-                        SDL_FRect frect{translateRenderRect(tm, screen)};
-    
-                        SDL_RenderFillRect(renderer(), &frect);
-                    }
-                }
-            }
-        }
-
-        {
-            SDL_FRect prect{translateRenderRect(player_.bounds(), screen)};
-
-            SDL_SetRenderDrawColor(renderer(), 255, 255, 255, 255);
-            SDL_RenderFillRect(renderer(), &prect);
-        }
-
-        {
-            char camera_text[64];
-
-            SDL_snprintf(camera_text, sizeof(camera_text), "x: %.02f y: %.02f", camera_.x(), camera_.y());
-
-            SDL_SetRenderScale(renderer(), 2.0f, 2.0f);
-            SDL_SetRenderDrawColor(renderer(), 255, 255, 255, 255);
-            SDL_RenderDebugText(renderer(), 0, 0, camera_text);
-        }
-
         SDL_RenderPresent(renderer());
     }
 
-    void Application::onKeyDown(SDL_KeyboardEvent const &e)
+    void Application::onKeyDown(SDL_KeyboardEvent const &e SDL_UNUSED)
     {
-        switch (e.scancode)
-        {
-        case SDL_SCANCODE_W:
-            player_.actionOn(map_, PLAYER_ACTION_UP);
-            break;
-        case SDL_SCANCODE_D:
-            player_.actionOn(map_, PLAYER_ACTION_RIGHT);
-            break;
-        case SDL_SCANCODE_A:
-            player_.actionOn(map_, PLAYER_ACTION_LEFT);
-            break;
-        case SDL_SCANCODE_S:
-            player_.actionOn(map_, PLAYER_ACTION_DOWN);
-            break;
-        default:
-            break;
-        }
     }
 
-    void Application::onKeyUp(SDL_KeyboardEvent const &e)
+    void Application::onKeyUp(SDL_KeyboardEvent const &e SDL_UNUSED)
     {
-        switch (e.scancode)
-        {
-        case SDL_SCANCODE_W:
-            player_.actionOff(map_, PLAYER_ACTION_UP);
-            break;
-        case SDL_SCANCODE_D:
-            player_.actionOff(map_, PLAYER_ACTION_RIGHT);
-            break;
-        case SDL_SCANCODE_A:
-            player_.actionOff(map_, PLAYER_ACTION_LEFT);
-            break;
-        case SDL_SCANCODE_S:
-            player_.actionOff(map_, PLAYER_ACTION_DOWN);
-            break;
-        default:
-            break;
-        }
     }
 
     bool Application::running(void) const noexcept

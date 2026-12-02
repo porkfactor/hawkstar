@@ -1,9 +1,9 @@
 #ifndef HAWKSTAR_TYPES_HPP_
 #define HAWKSTAR_TYPES_HPP_
 
-#include "point.hpp"
-#include "rectangle.hpp"
-#include "vector.hpp"
+#include <hawkstar/point.hpp>
+#include <hawkstar/rectangle.hpp>
+#include <hawkstar/vector.hpp>
 
 namespace hawkstar
 {
