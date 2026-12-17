@@ -10,6 +10,12 @@ namespace hawkstar
         class RigidBody
         {
         public:
+            RigidBody()
+            {}
+
+            RigidBody(RigidBody const &) = default;
+            RigidBody &operator=(RigidBody const &) = default;
+            
 
         private:
             hawkstar::world_point position_;

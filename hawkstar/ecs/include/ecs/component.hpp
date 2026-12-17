@@ -1,39 +1,39 @@
 #ifndef ECS_COMPONENT_HPP_
 #define ECS_COMPONENT_HPP_
 
-#include <array>
-#include <algorithm>
-
+#include <ecs/config.hpp>
 #include <ecs/identity_generator.hpp>
-#include <ecs/entity.hpp>
 
 namespace ecs
 {
-    class ComponentIdentityGenerator : public IdentityGenerator<ComponentIdentityGenerator>
-    {
-    public:
-        using identity_type = IdentityGenerator<ComponentIdentityGenerator>::identifier_type;
-    };
+    class Component;
 
-    template<typename T>
+    namespace detail
+    {
+        struct ComponentHandler
+        {
+            std::function<void(void *, size_t, void *, size_t)> thing;
+        };
+
+        template<typename T>
+        struct ComponentIdGenerator : public IdentityGenerator<ecs::Component>
+        {
+
+        };
+    }
+
     class Component
     {
     public:
-        using identity_type = ComponentIdentityGenerator::identity_type;
+        using id_type = uint32_t;
 
-        Component() :
-            id_(ComponentIdentityGenerator::generate())
-        {}
-
-        static identity_type id()
+        template<typename U>
+        static id_type id()
         {
-            static Component<T> instance_;
-            return instance_.id_;
+            return detail::ComponentIdGenerator<U>::generate();
         }
 
     private:
-
-        identity_type id_;
     };
 }
 

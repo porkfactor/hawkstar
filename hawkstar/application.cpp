@@ -5,6 +5,7 @@
 #include <hawkstar/components/rigid_body.hpp>
 #include <hawkstar/components/player.hpp>
 #include <hawkstar/components/sprite.hpp>
+// #include <hawkstar/systems/movement.hpp>
 #include <hawkstar/application.hpp>
 
 #include "application.hpp"
@@ -24,13 +25,13 @@ namespace hawkstar
         engine_.registerComponent<hawkstar::components::RigidBody>();
         engine_.registerComponent<hawkstar::components::Sprite>();
 
-        engine_.registerArchetype<hawkstar::components::Player, hawkstar::components::Sprite>();
-        engine_.registerArchetype<hawkstar::components::Player, hawkstar::components::RigidBody, hawkstar::components::Sprite>();
+        // engine_.registerSystem<hawkstar::systems::Movement>();
 
-        ecs::Entity e1;
-        ecs::Entity e2;
+        ecs::Entity::id_type e1{};
         engine_.addComponent<hawkstar::components::RigidBody>(e1);
         engine_.addComponent<hawkstar::components::Sprite>(e1);
+
+        // engine_.addSystem<hawkstar::systems::Movement>();
 
         return;
     }
@@ -106,6 +107,8 @@ namespace hawkstar
     void Application::periodic(std::chrono::milliseconds deltat SDL_UNUSED)
     {
         double seconds SDL_UNUSED = static_cast<double>(deltat.count()) / 1000.0;
+
+        engine_.run();
     }
 
     /**

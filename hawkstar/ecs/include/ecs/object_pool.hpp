@@ -2,6 +2,7 @@
 #define ECS_OBJECT_POOL_HPP_
 
 #include <cstddef>
+#include <cassert>
 
 #include <blessed/span.hpp>
 #include <blessed/byte.hpp>
@@ -57,7 +58,7 @@ namespace ecs
         {}
 
         template<typename T>
-        inline T &get(std::size_t pos)
+        inline T &get(std::size_t pos) const
         {
             return blessed::reinterpret_as<T>(data_)[pos];
         }
@@ -78,6 +79,23 @@ namespace ecs
         void swap(std::size_t to, std::size_t from)
         {
             std::swap(get<T>(to), get<T>(from));
+        }
+
+        blessed::span<blessed::byte> operator[](std::size_t idx) const
+        {
+            return data_.subspan(idx * traits_.size, traits_.size);
+        }
+
+        std::size_t size() const
+        {
+            assert((data_.size_bytes() % traits_.size) == 0);
+            return data_.size_bytes() / traits_.size;
+        }
+
+        std::size_t max_size() const
+        {
+            assert((data_.size_bytes() % traits_.size) == 0);
+            return data_.size_bytes() / traits_.size;
         }
 
     private:
