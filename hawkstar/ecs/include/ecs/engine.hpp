@@ -166,6 +166,7 @@ namespace ecs
             if (res.second)
             {
                 auto &archetype = res.first->second;
+                // TODO: move to construction; the archetype should be immutable with respect to components once constructed.
                 archetype.template add_components<Cs...>(components_);
 
                 return &archetype;
