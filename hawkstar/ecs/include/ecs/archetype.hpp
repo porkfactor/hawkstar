@@ -8,9 +8,12 @@
 
 #include <blessed/byte.hpp>
 #include <blessed/span.hpp>
+#include <blessed/static_vector.hpp>
 
 #include <ecs/config.hpp>
 #include <ecs/component.hpp>
+#include <ecs/detail/component_mask.hpp>
+#include <ecs/detail/component_table.hpp>
 #include <ecs/entity.hpp>
 
 namespace ecs
@@ -167,16 +170,27 @@ namespace ecs
         class EntityData
         {
         public:
+            EntityData() :
+                archetype_{nullptr},
+                block_{0},
+                offset_{0}
+            {}
+
             EntityData(detail::Archetype *a, std::size_t b, std::size_t o) :
                 archetype_(a),
                 block_(b),
                 offset_(o)
-            {
-
-            }
+            {}
 
             EntityData(EntityData const &) = default;
             EntityData &operator=(EntityData const &) = default;
+
+            template<typename T>
+            T *getComponent(ecs::Entity::id_type) const noexcept
+            {
+                assert(false || "TODO: remove me! I must be martialled some other way");
+                return nullptr;
+            }
 
             inline Archetype *archetype() const noexcept
             {
@@ -199,23 +213,127 @@ namespace ecs
             std::size_t offset_;
         };
 
+        /**
+         * @brief helper class to facilitate martialling of anonymous data to aligned
+         * tuples of information.
+         */
         struct ArchetypeAdapter
         {
-            std::function<void(blessed::span<blessed::byte>)> create;
-            std::function<void(blessed::span<blessed::byte>)> destroy;
-            std::function<void(blessed::span<blessed::byte>, blessed::span<blessed::byte>)> swap;
+        public:
+            ArchetypeAdapter(detail::component_table const &components, component_mask const &mask) :
+                tuple_size_{},
+                tuple_align_{8}
+            {
+                for (std::size_t i = 0; i < mask.size(); ++i)
+                {
+                    if (mask.test(i))
+                    {
+                        add_component(components, i);
+                    }
+                }
+            }
+
+            ArchetypeAdapter() :
+                tuple_size_{},
+                tuple_align_{8}
+            {}
+
+            void create(blessed::span<blessed::byte> object)
+            {
+                for (auto const &c : components_)
+                {
+                    c.create(object.subspan(c.offset));
+                }
+            }
+
+            void destroy(blessed::span<blessed::byte> object)
+            {
+                for (auto const &c : components_)
+                {
+                    c.destroy(object.subspan(c.offset));
+                }
+            }
+
+            void swap(blessed::span<blessed::byte> to, blessed::span<blessed::byte> from)
+            {
+                for (auto const &c : components_)
+                {
+                    c.swap(to.subspan(c.offset), from.subspan(c.offset));
+                }
+            }
 
             inline std::size_t tuple_size() const noexcept
             {
-                assert(false || "implement me");
-                return 0;
+                return tuple_size_;
             }
 
             inline std::size_t tuple_align() const noexcept
             {
-                assert(false || "implement me");
-                return 0;
+                return tuple_align_;
             }
+
+            template<typename C>
+            void add_components(component_table const &components)
+            {
+                add_component<C>(components);
+            }
+
+            template<typename C, typename... Cs, typename std::enable_if<sizeof...(Cs) >= 1, int>::type = 0>
+            void add_components(component_table const &components)
+            {
+                add_component<C>(components);
+                add_components<Cs...>(components);
+            }
+
+            template<typename C>
+            void add_component(component_table const &components)
+            {
+                add_component(components, Component::id<C>());
+            }
+
+            void add_component(component_table const &components, Component::id_type id)
+            {
+                auto const &component = components[id];
+
+                components_.emplace_back(
+                    static_cast<uint16_t>(id),
+                    static_cast<uint16_t>(tuple_size_),
+                    component.create,
+                    component.destroy,
+                    component.swap
+                );
+
+                tuple_size_ += component.size;
+            }
+
+        private:
+            struct component_data
+            {
+                component_data(
+                    uint16_t i,
+                    uint16_t o,
+                    void (*c)(blessed::span<blessed::byte>),
+                    void (*d)(blessed::span<blessed::byte>),
+                    void (*s)(blessed::span<blessed::byte>, blessed::span<blessed::byte>)
+                ) :
+                    id(i),
+                    offset(o),
+                    create(c),
+                    destroy(d),
+                    swap(s)
+                {}
+
+                uint32_t id: 16;
+                uint32_t offset: 16;
+
+                void (*create)(blessed::span<blessed::byte>);
+                void (*destroy)(blessed::span<blessed::byte>);
+                void (*swap)(blessed::span<blessed::byte>, blessed::span<blessed::byte>);
+            };
+
+            blessed::static_stack_vector<struct component_data, max_components> components_;
+            std::size_t tuple_size_;
+            std::size_t tuple_align_;
         };
 
         class Archetype
@@ -224,12 +342,18 @@ namespace ecs
             using iterator = std::unordered_map<uint32_t, EntityData>::iterator;
             using const_iterator = std::unordered_map<uint32_t, EntityData>::const_iterator;
 
-            Archetype();
+            Archetype(detail::component_table const &components, ecs::component_mask const &mask) :
+                adapter_(components, mask),
+                component_mask_{mask}
+            {}
 
-            template<typename T>
+            Archetype()
+            {}
+
+            template<typename C>
             bool hasComponent() const
             {
-                return hasComponent(Component::id<T>());
+                return hasComponent(Component::id<C>());
             }
 
             bool hasComponent(Component::id_type id) const
@@ -242,7 +366,7 @@ namespace ecs
                 return component_mask_;
             }
 
-            void addEntity(Entity::id_type id)
+            detail::EntityData *addEntity(Entity::id_type id)
             {
                 auto it = entities_.find(id);
 
@@ -260,8 +384,12 @@ namespace ecs
                     
                     offset = blocks_[block_idx].size();
                     adapter_.create(blocks_[block_idx].append());
-                    entities_.emplace(std::piecewise_construct, std::forward_as_tuple(id), std::forward_as_tuple(this, offset, block_idx));
+                    auto res = entities_.emplace(std::piecewise_construct, std::forward_as_tuple(id), std::forward_as_tuple(this, offset, block_idx));
+
+                    return &res.first->second;
                 }
+
+                return &it->second;
             }
 
             void removeEntity(Entity::id_type id)
@@ -318,6 +446,19 @@ namespace ecs
             const_iterator cend() const
             {
                 return entities_.cend();
+            }
+
+            template<typename C>
+            void add_components(component_table const &components)
+            {
+                adapter_.add_component<C>(components);
+            }
+
+            template<typename C, typename... Cs, typename std::enable_if<sizeof...(Cs) >= 1, int>::type = 0>
+            void add_components(component_table const &components)
+            {
+                add_components<C>(components);
+                add_components<Cs...>(components);
             }
 
         private:

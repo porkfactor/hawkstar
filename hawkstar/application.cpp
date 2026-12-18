@@ -27,9 +27,13 @@ namespace hawkstar
 
         // engine_.registerSystem<hawkstar::systems::Movement>();
 
-        ecs::Entity::id_type e1{};
-        engine_.addComponent<hawkstar::components::RigidBody>(e1);
+        engine_.registerArchetype<hawkstar::components::Sprite, hawkstar::components::RigidBody>();
+
+        ecs::Entity::id_type e1 = engine_.createEntity();
+        engine_.addComponent<hawkstar::components::RigidBody>(e1, hawkstar::components::RigidBody{});
         engine_.addComponent<hawkstar::components::Sprite>(e1);
+        engine_.addComponent<hawkstar::components::Player>(e1);
+
 
         // engine_.addSystem<hawkstar::systems::Movement>();
 
@@ -108,7 +112,13 @@ namespace hawkstar
     {
         double seconds SDL_UNUSED = static_cast<double>(deltat.count()) / 1000.0;
 
-        engine_.run();
+        engine_.execute<hawkstar::components::Player, hawkstar::components::RigidBody>([](ecs::Entity::id_type, hawkstar::components::Player *, hawkstar::components::RigidBody *) {
+
+        });
+
+        engine_.execute<hawkstar::components::Player>([](ecs::Entity::id_type, hawkstar::components::Player *) {
+
+        });
     }
 
     /**

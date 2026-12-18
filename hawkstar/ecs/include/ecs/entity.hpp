@@ -1,8 +1,18 @@
 #ifndef ECS_ENTITY_HPP_
 #define ECS_ENTITY_HPP_
 
+#include <ecs/identity_generator.hpp>
+
 namespace ecs
 {
+    class Entity;
+
+    namespace detail
+    {
+        class EntityIdGenerator : public IdentityGenerator<Entity>
+        {};
+    }
+
     class Entity
     {
     public: 
